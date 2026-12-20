@@ -23,6 +23,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:30px clamp(20px,4vw,58px
   <button class="active" data-page="dashboard"><span class="ico">◈</span><span>Vue d'ensemble</span></button>
   <button data-page="recherche"><span class="ico">⌕</span><span>Recherche publique</span></button>
   <button data-page="identifiants"><span class="ico">◎</span><span>Domaines & IP</span></button>
+  <button data-page="reseaux"><span class="ico">◎</span><span>Réseaux sociaux</span></button>
   <button data-page="carnet"><span class="ico">▤</span><span>Carnet d'enquête</span></button>
  </nav>
  <div class="sidefoot"><span class="statusdot"></span>Plateforme opérationnelle<br><br>KLYPZ OSINT · BETA 1.0</div>
@@ -65,6 +66,18 @@ main{margin-left:250px;width:calc(100% - 250px);padding:30px clamp(20px,4vw,58px
   </div>
   <div class="notice">Les données techniques peuvent être incomplètes, masquées par des services intermédiaires ou changer rapidement. Une adresse IP ne permet pas d'identifier avec certitude une personne ou une adresse physique.</div>
  </section>
+ <section class="page" id="reseaux">
+  <div class="pageintro"><div class="eyebrow">MODULE 03 / SOCIAL INTELLIGENCE</div><h1>Réseaux sociaux</h1><p>Rechercher des profils et consulter les informations sociales rendues publiques par les plateformes.</p></div>
+  <div class="tools">
+   <article class="tool wide"><div class="toolicon">◎</div><h3>Recherche de profil public</h3><p>Indiquez un réseau et un identifiant public. KLYPZ prépare les liens vers le profil et les résultats publics indexés.</p>
+    <div class="field"><select id="socialNetwork"><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="x">X (Twitter)</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option></select><input id="socialHandle" placeholder="Identifiant public (sans @)"><button class="btn" onclick="socialSearch()">Analyser ↗</button></div>
+    <div class="result" id="socialResult"></div>
+   </article>
+   <article class="tool"><div class="toolicon">♙</div><h3>Recherche de followers publics</h3><p>Repérer les pages, listes ou mentions d'abonnés que le réseau laisse consulter sans accès privé.</p><div class="field"><input id="followerQuery" placeholder="Nom du profil ou identifiant"><button class="btn small" onclick="followerSearch()">Rechercher</button></div><div class="links" id="followerLinks"></div></article>
+   <article class="tool"><div class="toolicon">▤</div><h3>Vérification croisée</h3><p>Comparer les résultats publics d'un même identifiant sur plusieurs plateformes.</p><div class="field"><input id="crossHandle" placeholder="Identifiant public"><button class="btn small" onclick="crossSearch()">Comparer</button></div><div class="links" id="crossLinks"></div></article>
+  </div>
+  <div class="notice">Les plateformes limitent parfois l'affichage des abonnés ou masquent les compteurs. KLYPZ ne récupère pas les listes privées, ne contourne pas les connexions et n'utilise pas de faux accès. Les résultats doivent être vérifiés directement sur le réseau concerné.</div>
+ </section>
  <section class="page" id="carnet">
   <div class="pageintro"><div class="eyebrow">MODULE 03 / ORGANISATION</div><h1>Carnet d'enquête</h1><p>Vos notes restent dans le stockage local de ce navigateur.</p></div>
   <div class="card"><h3>Notes de recherche</h3><p style="color:var(--muted);font-size:12px">Consignez les sources consultées, dates et éléments à vérifier. Ne stockez pas de données sensibles ou d'informations privées inutiles.</p><textarea id="notes" class="notearea" placeholder="Date — Source — Observation — Élément à vérifier…"></textarea><div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap"><button class="btn" onclick="saveNotes()">Enregistrer les notes</button><button class="btn secondary" onclick="exportNotes()">Exporter .txt</button><button class="btn secondary" onclick="clearNotes()">Effacer</button><span id="saveState" style="color:var(--green);font-size:12px;align-self:center"></span></div></div>
@@ -80,6 +93,25 @@ function openSearch(url){window.open(url,'_blank','noopener,noreferrer')}
 function searchWeb(id,type){const q=val(id);if(!q)return alert('Saisissez un terme de recherche.');let url='https://www.google.com/search?q='+encodeURIComponent(q);if(type==='news')url='https://news.google.com/search?q='+encodeURIComponent(q);if(type==='docs')url='https://www.google.com/search?q='+encodeURIComponent(q+' filetype:pdf');if(type==='brand')url='https://www.google.com/search?q='+encodeURIComponent('"'+q+'" site:linkedin.com OR site:instagram.com OR site:facebook.com');openSearch(url)}
 function companySearch(){const q=val('qcompany');if(!q)return alert('Saisissez un nom ou identifiant.');const links=[['Annuaire des entreprises','https://annuaire-entreprises.data.gouv.fr/rechercher?terme='+encodeURIComponent(q)],['Pappers','https://www.pappers.fr/recherche?q='+encodeURIComponent(q)],['BODACC','https://www.bodacc.fr/pages/recherche-avis/?q='+encodeURIComponent(q)],['INPI','https://data.inpi.fr/search?type=companies&q='+encodeURIComponent(q)]];document.getElementById('companyLinks').innerHTML=links.map(x=>'<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+' ↗</a>').join('')}
 function showResult(id,html){const e=document.getElementById(id);e.innerHTML=html;e.classList.add('show')}
+function socialSearch(){
+ const h=val('socialHandle').replace(/^@/,'');const n=val('socialNetwork');
+ if(!h)return alert('Saisissez un identifiant public.');
+ const urls={instagram:'https://www.instagram.com/'+encodeURIComponent(h)+'/',tiktok:'https://www.tiktok.com/@'+encodeURIComponent(h),facebook:'https://www.facebook.com/'+encodeURIComponent(h),x:'https://x.com/'+encodeURIComponent(h),youtube:'https://www.youtube.com/@'+encodeURIComponent(h),linkedin:'https://www.linkedin.com/in/'+encodeURIComponent(h)};
+ const labels={instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook',x:'X',youtube:'YouTube',linkedin:'LinkedIn'};
+ const q=encodeURIComponent('"'+h+'" '+labels[n]+' followers');
+ showResult('socialResult','Profil recherché : <b>'+esc(h)+'</b><div class="links"><a target="_blank" rel="noopener noreferrer" href="'+urls[n]+'">Ouvrir le profil '+labels[n]+' ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+q+'">Résultats publics & abonnés ↗</a></div><p>Le nombre d’abonnés et la liste des followers ne sont visibles que si '+labels[n]+' les rend accessibles publiquement.</p>');
+}
+function followerSearch(){
+ const q=val('followerQuery');if(!q)return alert('Saisissez un nom ou identifiant.');
+ const query=encodeURIComponent('"'+q+'" (followers OR abonnés OR abonnements)');
+ document.getElementById('followerLinks').innerHTML='<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+query+'">Pages publiques indexées ↗</a><a target="_blank" rel="noopener noreferrer" href="https://www.bing.com/search?q='+query+'">Autres résultats publics ↗</a>';
+}
+function crossSearch(){
+ const h=val('crossHandle').replace(/^@/,'');if(!h)return alert('Saisissez un identifiant public.');
+ const items=[['Instagram','https://www.instagram.com/'+encodeURIComponent(h)+'/'],['TikTok','https://www.tiktok.com/@'+encodeURIComponent(h)],['Facebook','https://www.facebook.com/'+encodeURIComponent(h)],['X','https://x.com/'+encodeURIComponent(h)],['YouTube','https://www.youtube.com/@'+encodeURIComponent(h)],['LinkedIn','https://www.linkedin.com/in/'+encodeURIComponent(h)]];
+ document.getElementById('crossLinks').innerHTML=items.map(x=>'<a target="_blank" rel="noopener noreferrer" href="'+x[1]+'">'+x[0]+' ↗</a>').join('');
+}
+
 async function rdapLookup(){let d=val('domain').replace(/^https?:\/\//,'').split('/')[0];if(!d)return alert('Saisissez un domaine.');const box=document.getElementById('rdapResult');showResult('rdapResult','Interrogation du registre RDAP…');try{const r=await fetch('https://rdap.org/domain/'+encodeURIComponent(d));if(!r.ok)throw Error('Aucune donnée RDAP disponible ('+r.status+').');const j=await r.json();const events=(j.events||[]).map(e=>(e.eventAction||'Événement')+': '+(e.eventDate||'')).join('<br>');const ns=(j.nameservers||[]).map(n=>n.ldhName).join('<br>');showResult('rdapResult','<b>'+esc(j.ldhName||d)+'</b><br>Statut : '+esc((j.status||[]).join(', ')||'Non communiqué')+'<br>Serveurs DNS :<br>'+esc(ns||'Non communiqué')+'<br>'+events+'<br><small>Source : registre RDAP public</small>')}catch(e){showResult('rdapResult',esc(e.message))}}
 async function dnsLookup(){let d=val('dns').replace(/^https?:\/\//,'').split('/')[0];if(!d)return alert('Saisissez un domaine.');showResult('dnsResult','Interrogation DNS…');try{const r=await fetch('https://dns.google/resolve?name='+encodeURIComponent(d)+'&type=A');const j=await r.json();const ans=(j.Answer||[]).map(a=>a.data+' · TTL '+a.TTL).join('<br>');showResult('dnsResult','<b>'+esc(d)+'</b><br>'+esc(ans||'Aucun enregistrement A retourné.')+'<br><small>Source : Google Public DNS</small>')}catch(e){showResult('dnsResult','Requête impossible : '+esc(e.message))}}
 function ipLookup(){const ip=val('ip');if(!ip)return alert('Saisissez une IP.');showResult('ipResult','<div class="links"><a target="_blank" rel="noopener" href="https://rdap.org/ip/'+encodeURIComponent(ip)+'">Registre RDAP ↗</a><a target="_blank" rel="noopener" href="https://bgp.tools/prefix?q='+encodeURIComponent(ip)+'">BGP.tools ↗</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(ip)+'">Recherche web ↗</a></div>Vérifiez que l'adresse saisie est publique. Ces sources ne donnent pas l'identité certaine d'un utilisateur.')}
